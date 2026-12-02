@@ -350,3 +350,20 @@ ridgeplot(gsea) + labs(x = "enrichment distribution")
 ```
 <img height="500" alt="image" src="https://github.com/user-attachments/assets/301f2903-57f7-42bd-8340-09130abdd1cc" />
 <img height="500" alt="image" src="https://github.com/user-attachments/assets/5081c52f-9ed3-418c-937f-d07663e18d1f" />
+
+## Reflection
+**1) Within your list of top DEGs, what is the log 2 fold expression between normal and cold stress for COR and CBF? (See figure 9 in the paper) Are the COR and CBF up or down regulated in the cold stressed samples? (To answer, look at the top 200 DEGs, not just the top 20. You can check your output csv file.)**
+
+There is one CBF gene that is differentially expressed, and it is upregulated in the cold-stressed samples. There are six COR genes that are differentially expressed, five of which are upregulated in the cold-stressed samples.
+
+**2) Walk through your mapping qc and featureCounts output. From STAR, what fraction of reads mapped uniquely, unmapped, and multimapped? Is anything in those numbers a red flag, and how would you know? For featureCounts, what percent of reads have features (assigned), unassigned due to multimapping, unassigned due to lack of a feature, and unassigned due to ambiguity? What do each of these categories mean? Is anything in those numbers a red flag, and how would you know?**
+
+Across all six replicates, the vast majority (>97%) of reads are uniquely mapped to the reference genome. 1-1.2% of reads are multimapped, and 1.5-1.6% of reads are unmapped. If a notable portion of reads were multimapped, then it could be indicative of genes being split across the reference genome. Unassigned features can be attributed to three different reasons: multimapping, no features, ambiguity. Multimapping occurs when the read maps to multiple places across the genome, so it cannot be assigned to a single feature. A feature not being present at a location could be caused by the annotation pipeline not defining that location as a gene. Ambiguity occurs when the read spans multiple features. 96.2-96.5% of features are assigned, 2.5-2.8% of features are unassigned due to multimapping, 0.5-0.7% of features are unassigned due to no features, and 0.3% of features are unassigned due to ambiguity.
+
+**3) Look at your PCA or sample-distance plot. Do the samples group by treatment? If a replicate misbehaves in an RNASeq analysis, what would you do about it in a real project and what are the consequences of dropping it?**
+
+Yes, the samples are grouped in the PCA. They are separated by PC1, which explains 96% of the variance. If a sample were to misbehave, I would go back through the quality control pipeline before sequencing to ensure nothing was mislabeled. If the sample were dropped, but it reflects the biological outcomes and not a labeling error, then you would ignore a very important and real pattern present in the data.
+
+**4) Counting reads per gene requires an annotation. Name one specific way your annotation choice (its completeness, how it handles isoforms, how reads on feature boundaries are assigned) could change which genes come out significant.**
+
+For exam 3, I compared how the specificity of protein evidence impacts the quality of the annotation in a blue ash genome. I found that more specific protein evidence (RNA-seq from the organism of interest) led to a higher-quality annotation with more annotated genes. If using an annotation without specific protein evidence, some genes unique to that organism may not be annotated, so they would not be assigned as differentially expressed in this pipeline.
