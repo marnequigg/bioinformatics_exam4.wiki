@@ -231,7 +231,7 @@ pheatmap(mat, cluster_rows = TRUE, show_rownames = TRUE, cluster_cols = TRUE, sh
 ```
 **Output**: `/lustre/isaac24/scratch/mquigg1/bioinformatics_class/rna_seq/05.deseq`
 
-There are a total of 8,130 significantly differentially expressed genes. These are the top 20:
+There are a total of 8,130 significantly differentially expressed genes (adjusted p-value < 0.05). These are the top 20:
 
 | Gene | baseMean | log2FoldChange | lfcSE | stat | pvalue | padj |
 |---|---|---|---|---|---|---|
@@ -258,3 +258,95 @@ There are a total of 8,130 significantly differentially expressed genes. These a
 
 <img width="700" alt="image" src="https://github.com/user-attachments/assets/5f1b4bd3-67e8-4a44-a751-999d72002be2" />
 <img width="700" alt="image" src="https://github.com/user-attachments/assets/51091a0f-a8a8-47c3-bdef-2a7d5d53c1d3" />
+
+## GO Enrichment
+This was also done in Rstudio on the HPC.
+```
+#### Set up ####
+# Manually tell RStudio Server where to find the pre-installed R Packages
+.libPaths(c("/lustre/isaac24/proj/UTK0505/module4_rnaseq_data/R"))
+
+# Load up the packages
+library(clusterProfiler)
+library(enrichplot)
+library(ggplot2)
+library(pathview)
+library(DOSE)
+library(gage)
+library(pathview)
+library("org.At.tair.db", character.only = TRUE)
+library(AnnotationDbi)
+library(dplyr)
+
+#check that the GO database works
+keytypes(org.At.tair.db)
+
+###import data
+df=read.csv("star_featurecounts_results.csv")
+##fix the gene names
+names(df)[names(df) == "X"] <- "gene"
+df$Name <- sub("^gene-", "", df$gene)
+
+anno <- AnnotationDbi::select(
+  org.At.tair.db,
+  keys      = unique(df$Name),
+  keytype   = "TAIR",
+  columns   = c("SYMBOL", "GENENAME")
+) %>%
+  group_by(TAIR) %>%
+  summarise(
+    gene_name        = paste(unique(na.omit(SYMBOL)), collapse = "; "),
+    gene_description = paste(unique(na.omit(GENENAME)), collapse = "; "),
+    .groups = "drop"
+  )
+
+df <- merge(df, anno, by.x = "Name", by.y = "TAIR", all.x = TRUE, sort = FALSE)
+df <- df[order(df$padj), ]  # or match back to your original order if preferred
+
+df$gene_name[df$gene_name == ""] <- NA
+df$gene_description[df$gene_description == ""] <- NA
+
+symbols <- AnnotationDbi::select(
+  org.At.tair.db,
+  keys     = df$Name,
+  keytype  = "TAIR",
+  columns  = c("SYMBOL")
+) %>%
+  group_by(TAIR) %>%
+  summarise(symbol = paste(unique(na.omit(SYMBOL)), collapse = "; "), .groups = "drop")
+
+df <- merge(df, symbols, by.x = "Name", by.y = "TAIR", all.x = TRUE)
+
+#write.csv(df, "star_featurecounts_results_annotated.csv", row.names = FALSE)
+
+#### Process the list of genes with log fold changes ####
+# manually make a list of the log2fold change values only
+l2f_gene_list <- df$log2FoldChange
+length(l2f_gene_list)
+
+# make this a named list by adding the Name column (in same order as list we just made)
+names(l2f_gene_list) <- df$Name
+
+# remove any missing genes from our list
+gene_list<-na.omit(l2f_gene_list)
+length(l2f_gene_list)
+
+# sort the list from greatest to least log2fold change values (this is critical!)
+gene_list = sort(gene_list, decreasing = TRUE)
+
+#### Extract GO terms ####
+gsea <- gseGO(geneList=gene_list,
+              ont ="ALL",
+              keyType = "TAIR",
+              minGSSize = 10,
+              maxGSSize = 1000,
+              pvalueCutoff = 0.01,
+              verbose = TRUE,
+              OrgDb = org.At.tair.db,
+              pAdjustMethod = "BH")
+
+dotplot(gsea, showCategory=10, split=".sign") + facet_grid(.~.sign)
+ridgeplot(gsea) + labs(x = "enrichment distribution")
+```
+<img height="500" alt="image" src="https://github.com/user-attachments/assets/301f2903-57f7-42bd-8340-09130abdd1cc" />
+<img height="500" alt="image" src="https://github.com/user-attachments/assets/5081c52f-9ed3-418c-937f-d07663e18d1f" />
