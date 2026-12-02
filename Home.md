@@ -1,8 +1,8 @@
 # Bioinformatics Exam 4: RNA-Seq Analysis!
 
-*Path to Working Directory*: `/lustre/isaac24/scratch/mquigg1/bioinformatics_class/rna_seq`
+**Path to Working Directory**: `/lustre/isaac24/scratch/mquigg1/bioinformatics_class/rna_seq`
 
-*Server*: I ran most of this on _mandrake_, but the Rstudio was run on the HPC. I ran everything in the foreground, so I did not make slurm scripts.
+**Server**: I ran most of this on _mandrake_, but the Rstudio was run on the HPC. I ran everything in the foreground, so I did not make slurm scripts.
 
 ## Set up
 ```
@@ -26,6 +26,9 @@ fastqc --outdir ./01.quality_control -t 4 /lustre/isaac24/proj/UTK0505/module4_r
 #multiqc
 multiqc ./01.quality_control
 ```
+**Output**: `/lustre/isaac24/scratch/mquigg1/bioinformatics_class/rna_seq/01.quality_control/multiqc_report.html`
+<img width="500" alt="MultiQC of RNA reads" src="https://github.com/user-attachments/assets/0d39d134-93c9-4920-8774-c31f911a2ede" />
+
 
 ## Build the Star Reference
 ```
@@ -49,6 +52,8 @@ STAR \
 ```
 
 ## Count the Number of Reads with FeatureCounts
+
+### Map to Reference Genome
 ```
 #map reads to the genome
 for R1 in /lustre/isaac24/proj/UTK0505/module4_rnaseq_data/data/raw/*1.fastq.gz
@@ -75,7 +80,10 @@ do
 
 done
 ```
+**Output**: `/lustre/isaac24/scratch/mquigg1/bioinformatics_class/rna_seq/03.map`
+<img width="1010" height="393" alt="image" src="https://github.com/user-attachments/assets/1099feb3-63d0-4ff4-91e5-ec95dfc7d05e" />
 
+### Feature Counts
 ```
 for BAM in /lustre/isaac24/scratch/mquigg1/bioinformatics_class/rna_seq/03.map/*bam
 do
@@ -100,6 +108,8 @@ do
     $BAM
 done
 ```
+**Output**: `/lustre/isaac24/scratch/mquigg1/bioinformatics_class/rna_seq/04.feature_counts`
+<img width="1013" height="393" alt="image" src="https://github.com/user-attachments/assets/f2d4a728-2c81-4b1f-afa0-4910782ebd3a" />
 
 ## Analyze for Differential Expression
 This part is done in Rstudio using an interactive window [here](https://login2.isaac.utk.edu/pun/sys/dashboard/).
